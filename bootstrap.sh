@@ -72,6 +72,9 @@ clone() { # clone OWNER/REPO DIR
   info "Cloning $repo -> $dir"
   "$GIT" clone "git@github.com:$repo.git" "$dir" ||
     die "Clone of $repo failed. Is the right key in the 1Password agent?"
+  # Versioned pre-commit hook (gitleaks); hooksPath is local config, so set it.
+  [ -d "$dir/.githooks" ] && "$GIT" -C "$dir" config core.hooksPath .githooks
+  return 0
 }
 
 # --- 3. The machine -----------------------------------------------------------
