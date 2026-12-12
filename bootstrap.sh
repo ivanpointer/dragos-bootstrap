@@ -3,7 +3,11 @@
 # and a chezmoi source (the dotfiles).
 #
 #   curl -fsSL https://raw.githubusercontent.com/ivanpointer/dragos-bootstrap/main/bootstrap.sh \
-#     | bash -s -- OWNER/nix-darwin-repo OWNER/chezmoi-repo
+#     | bash -s -- OWNER/nix-darwin-repo OWNER/chezmoi-repo OWNER/work-repo:'$HOME/path'
+#
+# The optional third argument is a third private repo (your working notes and
+# tasks) and where to clone it, as OWNER/REPO:DESTINATION. It is cloned last,
+# after the dotfiles, so the git identities and ssh config it relies on exist.
 #
 # This script is public and holds no secrets and no repo names. Both repos are
 # private and are cloned over SSH using keys from the 1Password SSH agent, so
@@ -14,6 +18,7 @@ set -euo pipefail
 
 NIX_REPO="${1:-${BOOTSTRAP_NIX_REPO:-}}"
 CHEZMOI_REPO="${2:-${BOOTSTRAP_CHEZMOI_REPO:-}}"
+WORK_SPEC="${3:-${BOOTSTRAP_WORK_REPO:-}}"
 NIX_DIR="/etc/nix-darwin"
 CHEZMOI_DIR="/etc/chezmoi"
 OP_SOCK="$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
@@ -29,8 +34,19 @@ pause() { printf '%s ' "$1"; read -r _ </dev/tty; }
 [ "$(uname -s)" = "Darwin" ] || die "This is for macOS."
 [ "$(uname -m)" = "arm64" ] || die "This is for Apple Silicon."
 [ "$(id -u)" -ne 0 ] || die "Run as your own user, not root (it uses sudo itself)."
-[ -n "$NIX_REPO" ] && [ -n "$CHEZMOI_REPO" ] ||
-  die "Usage: bash -s -- OWNER/nix-darwin-repo OWNER/chezmoi-repo"
+USAGE="Usage: bash -s -- OWNER/nix-darwin-repo OWNER/chezmoi-repo [OWNER/work-repo:DESTINATION]"
+[ -n "$NIX_REPO" ] && [ -n "$CHEZMOI_REPO" ] || die "$USAGE"
+WORK_REPO=""
+WORK_DIR=""
+if [ -n "$WORK_SPEC" ]; then
+  case "$WORK_SPEC" in
+    */*:/* | */*:~/*) ;;
+    *) die "Third argument must be OWNER/REPO:DESTINATION (an absolute path or ~/...). $USAGE" ;;
+  esac
+  WORK_REPO="${WORK_SPEC%%:*}"
+  WORK_DIR="${WORK_SPEC#*:}"
+  case "$WORK_DIR" in "~/"*) WORK_DIR="$HOME/${WORK_DIR#\~/}" ;; esac
+fi
 
 # --- 1. Nix -----------------------------------------------------------------
 if [ ! -x "$NIX_BIN/nix" ]; then
@@ -67,8 +83,13 @@ clone() { # clone OWNER/REPO DIR
     info "$dir already cloned; leaving it alone"
     return 0
   fi
-  sudo /bin/mkdir -p "$dir"
-  sudo /usr/sbin/chown "$(id -un):staff" "$dir"
+  case "$dir" in
+    "$HOME"/*) /bin/mkdir -p "$dir" ;;
+    *)
+      sudo /bin/mkdir -p "$dir"
+      sudo /usr/sbin/chown "$(id -un):staff" "$dir"
+      ;;
+  esac
   info "Cloning $repo -> $dir"
   "$GIT" clone "git@github.com:$repo.git" "$dir" ||
     die "Clone of $repo failed. Is the right key in the 1Password agent?"
@@ -90,5 +111,10 @@ CHEZMOI="/run/current-system/sw/bin/chezmoi"
 [ -x "$CHEZMOI" ] || die "chezmoi was not installed by the flake."
 info "Applying dotfiles"
 "$CHEZMOI" apply
+
+# --- 5. The working repo --------------------------------------------------------
+if [ -n "$WORK_REPO" ]; then
+  clone "$WORK_REPO" "$WORK_DIR"
+fi
 
 info "Done. Open a new terminal."

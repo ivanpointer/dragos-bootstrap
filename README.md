@@ -1,12 +1,13 @@
 # dragos-bootstrap
 
-One command to set up a new Mac from two private repos:
+One command to set up a new Mac from three private repos:
 
 - a **nix-darwin** flake: the machine (software, fonts, macOS settings, `/etc`)
 - a **chezmoi** source: the dotfiles in `$HOME`
+- a **working repo**: your notes, tasks and docs, cloned to a path you choose
 
 This repo is public and holds only the bootstrap script. It contains no
-secrets and no repo names; you pass those as arguments. Both private repos are
+secrets, and the script has no repo names baked in; you pass them as arguments. All three repos are
 cloned over SSH with keys from the 1Password SSH agent.
 
 ## Before you start
@@ -26,18 +27,24 @@ cloned over SSH with keys from the 1Password SSH agent.
 
 ## Run it
 
-Replace the two arguments with `OWNER/nix-darwin-repo` and
-`OWNER/chezmoi-repo`:
+Copy and paste this:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ivanpointer/dragos-bootstrap/main/bootstrap.sh | bash -s -- OWNER/nix-darwin-repo OWNER/chezmoi-repo
+curl -fsSL https://raw.githubusercontent.com/ivanpointer/dragos-bootstrap/main/bootstrap.sh | bash -s -- IPointer_dragos/nix-darwin IPointer_dragos/chezmoi 'IPointer_dragos/admin:~/Source/dragos/admin'
 ```
+
+The first two arguments (the nix-darwin and chezmoi repos) are required. The
+third, `OWNER/REPO:DESTINATION`, is optional: the working repo and where to
+clone it (an absolute path or one starting with `~/`). Quote it so your shell
+passes the `~` through for the script to expand. Leave it off to skip that
+repo.
 
 The repos can also come from the environment instead of arguments:
 
 ```bash
-export BOOTSTRAP_NIX_REPO=OWNER/nix-darwin-repo
-export BOOTSTRAP_CHEZMOI_REPO=OWNER/chezmoi-repo
+export BOOTSTRAP_NIX_REPO=IPointer_dragos/nix-darwin
+export BOOTSTRAP_CHEZMOI_REPO=IPointer_dragos/chezmoi
+export BOOTSTRAP_WORK_REPO='IPointer_dragos/admin:~/Source/dragos/admin'
 curl -fsSL https://raw.githubusercontent.com/ivanpointer/dragos-bootstrap/main/bootstrap.sh | bash
 ```
 
@@ -51,6 +58,8 @@ curl -fsSL https://raw.githubusercontent.com/ivanpointer/dragos-bootstrap/main/b
    `apply.sh`, which builds and switches the system. It asks for your
    password (sudo) and may ask to move `/etc/zshrc` aside the first time.
 4. **Clones the chezmoi repo** to `/etc/chezmoi` and runs `chezmoi apply`.
+5. **Clones the working repo**, if you gave one, to the destination you gave. This is last, so
+   the git identities and ssh config from the dotfiles are in place.
 
 Open a new terminal when it finishes.
 
