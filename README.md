@@ -78,6 +78,12 @@ Run the ones you use:
 - Chrome, Firefox, Raycast, Slack, Notion and Zoom: sign in so they sync
 - 1Password: turn on the SSH agent (done during bootstrap) and the CLI
   integration (Settings → Developer)
+- Let your terminal read 1Password's app data: run `op vault list` in it and
+  click **Allow** when macOS asks to "access data from other apps". If `op`
+  says "No accounts configured" with the integration on, the terminal was
+  refused: `tccutil reset SystemPolicyAppData <terminal bundle id>` (Ghostty:
+  `com.mitchellh.ghostty`), quit and reopen the terminal, and try again.
+  Nix cannot grant this; it is a per-app macOS privacy permission.
 
 ## Re-running and recovery
 
