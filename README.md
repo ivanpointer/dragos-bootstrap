@@ -59,7 +59,9 @@ curl -fsSL https://raw.githubusercontent.com/ivanpointer/dragos-bootstrap/main/b
    password (sudo) and may ask to move `/etc/zshrc` aside the first time.
 4. **Clones the chezmoi repo** to `/etc/chezmoi` and runs `chezmoi apply`.
 5. **Clones the working repo**, if you gave one, to the destination you gave. This is last, so
-   the git identities and ssh config from the dotfiles are in place.
+   the git identities and ssh config from the dotfiles are in place. If the repo has an
+   executable `script/setup`, it runs it (for example to unlock encrypted folders with a
+   key from 1Password). A failure there is a warning: rerun `script/setup` afterwards.
 
 Open a new terminal when it finishes.
 

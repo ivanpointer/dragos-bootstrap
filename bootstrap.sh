@@ -115,6 +115,12 @@ info "Applying dotfiles"
 # --- 5. The working repo --------------------------------------------------------
 if [ -n "$WORK_REPO" ]; then
   clone "$WORK_REPO" "$WORK_DIR"
+  # The repo's own setup, if it has one (e.g. unlocking encrypted folders with
+  # a key from 1Password). Its failure is reported, never fatal: rerun it later.
+  if [ -x "$WORK_DIR/script/setup" ]; then
+    info "Running $WORK_DIR/script/setup"
+    "$WORK_DIR/script/setup" || warn "script/setup failed; rerun it after signing in to 1Password."
+  fi
 fi
 
 info "Done. Open a new terminal."
