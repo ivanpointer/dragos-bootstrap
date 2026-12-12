@@ -63,6 +63,20 @@ curl -fsSL https://raw.githubusercontent.com/ivanpointer/dragos-bootstrap/main/b
 
 Open a new terminal when it finishes.
 
+## After it finishes: sign back in
+
+Config files come back automatically, but sign-ins are not files and do not.
+Run the ones you use:
+
+- `gh auth login` (GitHub CLI)
+- `aws sso login --profile <profile>` (AWS)
+- `gcloud auth login` (Google Cloud)
+- `docker login`, if you use a registry
+- JetBrains Toolbox: sign in, then reinstall GoLand and other IDEs
+- Chrome, Firefox, Raycast, Slack, Notion and Zoom: sign in so they sync
+- 1Password: turn on the SSH agent (done during bootstrap) and the CLI
+  integration (Settings → Developer)
+
 ## Re-running and recovery
 
 The script is safe to re-run. It skips Nix if installed and skips any repo
